@@ -1,0 +1,6 @@
+{
+  "name": "DJ Porron - Alejandro López",
+  "description": "Official booking, sound hub, and interactive vinyl mixer portfolio for DJ Porron (Alejandro López) - Colombia's leading Crossover-Urbano DJ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
