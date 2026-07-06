@@ -1,23 +1,22 @@
-import React from "react";
 import { useInView } from "../hooks/useInView";
 
 interface CategoryData {
   name: string;
-  videoUrl: string;
+  imageUrl: string;
 }
 
 const CATEGORIES: CategoryData[] = [
   {
     name: "festivales",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-crowd-dancing-at-a-music-festival-42291-large.mp4"
+    imageUrl: "/images/back-porron.png"
   },
   {
     name: "discotecas",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-dj-playing-music-at-a-club-party-42284-large.mp4"
+    imageUrl: "/images/porron-back.png"
   },
   {
     name: "reservas",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-young-people-dancing-at-a-nightclub-42290-large.mp4"
+    imageUrl: "/images/hero.png"
   }
 ];
 
@@ -60,14 +59,12 @@ export default function StageCategories() {
               style={delayStyle}
               className="relative flex flex-col justify-between items-start p-6 sm:p-8 md:p-12 min-h-[400px] sm:min-h-[500px] md:min-h-[750px] overflow-hidden group transition-all duration-700"
             >
-              {/* Background Video */}
-              <video
-                autoPlay
-                loop
-                muted
-                playsInline
+              {/* Background Image */}
+              <img
+                src={category.imageUrl}
+                alt=""
+                loading="lazy"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                src={category.videoUrl}
               />
 
               {/* Dark Overlay */}

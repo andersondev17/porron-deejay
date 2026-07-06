@@ -107,9 +107,9 @@ export default function Hero({
       className="relative w-full h-screen h-[100dvh] flex flex-col overflow-hidden select-none"
       aria-label="Introduction"
     >
-      {/* Background Image /hero.png */}
+      {/* Background Image /images/hero.png */}
       <img
-        src="/hero.png"
+        src="/images/hero.png"
         alt="Interactive DJ backdrop"
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover z-0 filter brightness-[0.65] transition-all duration-700"

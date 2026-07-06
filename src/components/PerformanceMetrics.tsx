@@ -12,7 +12,7 @@ export default function PerformanceMetrics({ shouldReduceMotion = false }: Perfo
       {/* Background Image */}
       <img
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-50 brightness-110"
-        src="/back-porron.png"
+        src="/images/back-porron.png"
         alt="Pulsing light arrays background"
         referrerPolicy="no-referrer"
       />

@@ -57,7 +57,7 @@ export default function CinematicTextSection({ shouldReduceMotion = false }: Cin
       {/* Background Image */}
       <img
         className="absolute inset-0 w-full h-full object-cover z-0 opacity-60 brightness-110"
-        src="/porron-back.png"
+        src="/images/porron-back.png"
         alt="High-energy visualizer loop background"
       />
 

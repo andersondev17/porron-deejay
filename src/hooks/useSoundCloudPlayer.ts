@@ -4,23 +4,17 @@ interface UseSoundCloudPlayerResult {
   iframeRef: RefObject<HTMLIFrameElement | null>;
   vinylPlaying: boolean;
   rotationAngle: number;
-  hasPlayed: boolean;
-  trackDuration: number;
-  trackPosition: number;
   handleVinylDragStart: () => void;
   handleVinylDragEnd: () => void;
   handleVinylRotationChange: (deltaAngle: number) => void;
-  togglePlay: () => void;
-  handleFloatingSeek: (percent: number) => void;
 }
 
-// Encapsulates the SoundCloud Widget API lifecycle plus vinyl-drag <-> playback-position sync
+// Encapsulates the SoundCloud Widget API lifecycle plus vinyl-drag <-> playback-position sync.
+// The native SoundCloud iframe widget owns its own play/pause and progress UI — this hook only
+// tracks what the vinyl and floating cards need (play state, rotation angle for card sync).
 export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
   const [vinylPlaying, setVinylPlaying] = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
-  const [hasPlayed, setHasPlayed] = useState(false);
-  const [trackDuration, setTrackDuration] = useState<number>(0);
-  const [trackPosition, setTrackPosition] = useState<number>(0);
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const widgetRef = useRef<any>(null);
@@ -31,6 +25,12 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
   const isDraggingVinylRef = useRef<boolean>(false);
   const dragCumulativeAngleRef = useRef<number>(0);
   const dragBaselinePositionRef = useRef<number>(0);
+
+  // Coalesces rotation updates to one React commit per animation frame instead of
+  // one per pointermove — the vinyl mesh itself already rotates via three.js refs
+  // outside React, so this only smooths how often the floating cards re-render.
+  const pendingRotationDeltaRef = useRef<number>(0);
+  const rotationFrameIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     const scriptId = "sc-widget-api";
@@ -43,34 +43,15 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
         const widget = SC.Widget(iframeRef.current);
         if (widget) {
           widgetRef.current = widget;
-          widget.bind(SC.Widget.Events.READY, () => {
-            widget.getDuration((dur: number) => {
-              setTrackDuration(dur || 0);
-            });
-          });
           widget.bind(SC.Widget.Events.PLAY, () => {
             setVinylPlaying(true);
-            setHasPlayed(true);
             setRotationAngle(0); // Auto-center the Live Transmission card!
-            widget.getDuration((dur: number) => {
-              setTrackDuration(dur || 0);
-            });
           });
           widget.bind(SC.Widget.Events.PAUSE, () => {
             setVinylPlaying(false);
           });
           widget.bind(SC.Widget.Events.FINISH, () => {
             setVinylPlaying(false);
-          });
-          widget.bind(SC.Widget.Events.PLAY_PROGRESS, (progress: any) => {
-            if (progress && typeof progress.currentPosition === "number") {
-              soundcloudPositionRef.current = progress.currentPosition;
-              setTrackPosition(progress.currentPosition);
-              if (progress.relativePosition && progress.relativePosition > 0) {
-                const calcDuration = progress.currentPosition / progress.relativePosition;
-                setTrackDuration(prev => prev || Math.floor(calcDuration));
-              }
-            }
           });
         }
       } catch (e) {
@@ -93,6 +74,12 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
         script.addEventListener("load", initWidget);
       }
     }
+
+    return () => {
+      if (rotationFrameIdRef.current !== null) {
+        cancelAnimationFrame(rotationFrameIdRef.current);
+      }
+    };
   }, []);
 
   const handleVinylDragStart = () => {
@@ -119,9 +106,8 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
     // Final seek to make sure the final position is exactly synchronized on drag end
     if (widgetRef.current) {
       try {
-        const finalPosMs = Math.max(0, dragBaselinePositionRef.current + dragCumulativeAngleRef.current * 12000);
+        const finalPosMs = Math.max(0, dragBaselinePositionRef.current + dragCumulativeAngleRef.current * 36000);
         widgetRef.current.seekTo(finalPosMs);
-        setTrackPosition(finalPosMs);
         soundcloudPositionRef.current = finalPosMs;
       } catch (err) {
         console.warn("Error seeking on drag end:", err);
@@ -130,16 +116,22 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
   };
 
   const handleVinylRotationChange = (deltaAngle: number) => {
-    setRotationAngle(prev => prev + deltaAngle);
+    // Accumulate deltas from every pointermove, but only flush one setState per
+    // animation frame — this is the part that was causing jank, not the vinyl's
+    // own rotation (which three.js already drives independently via refs).
+    pendingRotationDeltaRef.current += deltaAngle;
+    rotationFrameIdRef.current ??= requestAnimationFrame(() => {
+      setRotationAngle(prev => prev + pendingRotationDeltaRef.current);
+      pendingRotationDeltaRef.current = 0;
+      rotationFrameIdRef.current = null;
+    });
+
     if (!widgetRef.current) return;
 
     dragCumulativeAngleRef.current += deltaAngle;
 
-    // 12000 ms (12 seconds) per radian sensitivity multiplier for extremely easy and fast rewinding/scrubbing
-    const targetPosMs = Math.max(0, dragBaselinePositionRef.current + dragCumulativeAngleRef.current * 12000);
-
-    // Update local state instantly so the progress bar in the floating controller is 100% real-time responsive
-    setTrackPosition(targetPosMs);
+    // 36000 ms (36 seconds) per radian sensitivity multiplier for extremely easy and fast rewinding/scrubbing
+    const targetPosMs = Math.max(0, dragBaselinePositionRef.current + dragCumulativeAngleRef.current * 36000);
     soundcloudPositionRef.current = targetPosMs;
 
     const now = performance.now();
@@ -154,40 +146,12 @@ export function useSoundCloudPlayer(): UseSoundCloudPlayerResult {
     }
   };
 
-  const togglePlay = () => {
-    if (widgetRef.current) {
-      try {
-        widgetRef.current.toggle();
-      } catch (err) {
-        console.warn("Error toggling SoundCloud playback:", err);
-      }
-    }
-  };
-
-  const handleFloatingSeek = (percent: number) => {
-    if (widgetRef.current && trackDuration > 0) {
-      const targetMs = percent * trackDuration;
-      try {
-        widgetRef.current.seekTo(targetMs);
-        setTrackPosition(targetMs);
-        soundcloudPositionRef.current = targetMs;
-      } catch (err) {
-        console.warn("Error seeking SoundCloud playback:", err);
-      }
-    }
-  };
-
   return {
     iframeRef,
     vinylPlaying,
     rotationAngle,
-    hasPlayed,
-    trackDuration,
-    trackPosition,
     handleVinylDragStart,
     handleVinylDragEnd,
     handleVinylRotationChange,
-    togglePlay,
-    handleFloatingSeek,
   };
 }

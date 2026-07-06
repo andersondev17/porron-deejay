@@ -7,10 +7,9 @@ import CinematicTextSection from "./components/CinematicTextSection";
 import PerformanceMetrics from "./components/PerformanceMetrics";
 import DJMixerSection from "./components/DJMixerSection";
 import SiteFooter from "./components/SiteFooter";
-import FloatingPlayerBar from "./components/FloatingPlayerBar";
+import FloatingSoundCloudPlayer from "./components/FloatingSoundCloudPlayer";
 import { useSoundCloudPlayer } from "./hooks/useSoundCloudPlayer";
-import { useIsMobile, useWindowWidth } from "./hooks/useViewport";
-import { useAutoplayPause } from "./hooks/useAutoplayPause";
+import { useIsMobile, useScrolledPastHero, useWindowWidth } from "./hooks/useViewport";
 
 const WHATSAPP_RSVP_URL =
   "https://wa.me/573148363686?text=Hola%20DJ%20Porron,%20quiero%20cotizar%20una%20contratacion%20para%20un%20evento%20o%20discoteca!";
@@ -22,22 +21,16 @@ export default function App() {
 
   const isMobile = useIsMobile();
   const windowWidth = useWindowWidth();
+  const scrolledPastHero = useScrolledPastHero();
   const shouldReduceMotion = useReducedMotion();
-
-  useAutoplayPause();
 
   const {
     iframeRef,
     vinylPlaying,
     rotationAngle,
-    hasPlayed,
-    trackDuration,
-    trackPosition,
     handleVinylDragStart,
     handleVinylDragEnd,
     handleVinylRotationChange,
-    togglePlay,
-    handleFloatingSeek,
   } = useSoundCloudPlayer();
 
   // Smooth scroll helper functions
@@ -64,7 +57,9 @@ export default function App() {
   return (
     <div
       style={{ fontFamily: '"Space Mono", monospace' }}
-      className="bg-black text-white relative min-h-screen selection:bg-[#22c55e] selection:text-black overflow-x-hidden"
+      className={`bg-black text-white relative min-h-screen selection:bg-[#22c55e] selection:text-black overflow-x-hidden ${
+        scrolledPastHero ? "pb-19 sm:pb-17" : ""
+      }`}
     >
       {/* Keyboard Skip-Link */}
       <a
@@ -104,7 +99,6 @@ export default function App() {
           vinylPitch={vinylPitch}
           onVinylPitchChange={setVinylPitch}
           rotationAngle={rotationAngle}
-          iframeRef={iframeRef}
           onVinylDragStart={handleVinylDragStart}
           onVinylDragEnd={handleVinylDragEnd}
           onVinylRotationChange={handleVinylRotationChange}
@@ -115,14 +109,7 @@ export default function App() {
 
       <SiteFooter onRSVP={handleRSVP} />
 
-      <FloatingPlayerBar
-        visible={hasPlayed}
-        vinylPlaying={vinylPlaying}
-        trackPosition={trackPosition}
-        trackDuration={trackDuration}
-        onTogglePlay={togglePlay}
-        onSeek={handleFloatingSeek}
-      />
+      <FloatingSoundCloudPlayer visible={scrolledPastHero} iframeRef={iframeRef} />
     </div>
   );
 }

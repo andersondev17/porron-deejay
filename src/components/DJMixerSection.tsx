@@ -1,4 +1,4 @@
-import { lazy, Suspense, type RefObject } from "react";
+import { lazy, Suspense } from "react";
 import { djAudio } from "../lib/djAudioSystem";
 import FloatingSyncedCards from "./FloatingSyncedCards";
 
@@ -12,7 +12,6 @@ interface DJMixerSectionProps {
   vinylPitch: number;
   onVinylPitchChange: (pitch: number) => void;
   rotationAngle: number;
-  iframeRef: RefObject<HTMLIFrameElement | null>;
   onVinylDragStart: () => void;
   onVinylDragEnd: () => void;
   onVinylRotationChange: (deltaAngle: number) => void;
@@ -25,7 +24,6 @@ export default function DJMixerSection({
   vinylPitch,
   onVinylPitchChange,
   rotationAngle,
-  iframeRef,
   onVinylDragStart,
   onVinylDragEnd,
   onVinylRotationChange,
@@ -67,17 +65,11 @@ export default function DJMixerSection({
       title: "LIVE TRANSMISSION",
       tag: "SOUNDCLOUD PLAYER",
       content: (
-        <div className="rounded-[8px] overflow-hidden border border-white/10 bg-black h-[120px] w-full mt-1.5">
-          <iframe
-            ref={iframeRef}
-            id="soundcloud-widget"
-            width="100%"
-            height="120"
-            scrolling="no"
-            frameBorder="no"
-            allow="autoplay"
-            src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/porron-deejay/la-calle-me-lo-pidio-porron-dj&color=%2322c55e&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"
-          />
+        <div className="flex h-30 w-full flex-col items-center justify-center gap-2 rounded-lg border border-white/10 bg-black mt-1.5">
+          <span className={`h-2 w-2 rounded-full bg-[#22c55e] ${vinylPlaying ? "animate-ping" : ""}`} />
+          <span className="text-[9px] font-mono uppercase tracking-widest text-white/50">
+            {vinylPlaying ? "Reproduciendo en vivo" : "Audio disponible abajo"}
+          </span>
         </div>
       ),
     },

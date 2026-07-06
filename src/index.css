@@ -7,6 +7,7 @@
   --font-serif: "Space Mono", monospace;
   --font-mono: "Space Mono", monospace;
   --font-display: "Anton SC", sans-serif;
+  --breakpoint-xs: 30rem;
 }
 
 html, body {

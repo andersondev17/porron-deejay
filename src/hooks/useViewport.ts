@@ -26,3 +26,18 @@ export function useIsMobile(breakpoint: number = 640) {
 
   return isMobile;
 }
+
+// True once the user has scrolled past the Hero section (one viewport height),
+// matching the same cutoff App.tsx's scrollToAbout() uses to define "past the Hero".
+export function useScrolledPastHero() {
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+
+  useEffect(() => {
+    const checkScroll = () => setScrolledPastHero(window.scrollY > window.innerHeight * 0.9);
+    checkScroll();
+    window.addEventListener("scroll", checkScroll, { passive: true });
+    return () => window.removeEventListener("scroll", checkScroll);
+  }, []);
+
+  return scrolledPastHero;
+}

@@ -12,7 +12,7 @@ export default function SiteFooter({ onRSVP }: SiteFooterProps) {
         <div className="w-full md:w-1/2 h-[300px] md:h-auto relative opacity-70">
           <img
             className="absolute inset-0 w-full h-full object-cover brightness-110"
-            src="/hero.png"
+            src="/images/hero.png"
             alt="Bass woofer abstract conceptual"
             referrerPolicy="no-referrer"
           />
